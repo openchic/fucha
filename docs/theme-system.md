@@ -119,9 +119,9 @@ type HeadingLevel = {
 | `image.marginBottom`                    | 14px                                    | 0–40                             | 图片下外边距                                      |
 | `image.borderRadius`                    | 4px                                     | 0–20                             | 图片圆角                                          |
 | `page.backgroundColor`                  | 未设置                                  | 颜色或缺省                       | 页面背景色；缺省透明，导出不写背景                |
-| `page.paddingTop`                       | 40px                                    | 0–80                             | 页面内容上内边距                                  |
+| `page.paddingTop`                       | 0px                                     | 0–80                             | 页面内容上内边距                                  |
 | `page.paddingRight`                     | 0px                                     | 0–80                             | 平台留白之外的额外右内边距                        |
-| `page.paddingBottom`                    | 40px                                    | 0–80                             | 页面内容下内边距                                  |
+| `page.paddingBottom`                    | 0px                                     | 0–80                             | 页面内容下内边距                                  |
 | `page.paddingLeft`                      | 0px                                     | 0–80                             | 平台留白之外的额外左内边距                        |
 | `divider.borderTopStyle`                | solid                                   | solid / dashed / none            | 分割线样式                                        |
 | `divider.borderTopColor`                | #ccd4e6                                 | 颜色                             | 分割线颜色                                        |

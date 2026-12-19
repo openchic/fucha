@@ -65,9 +65,13 @@ describe('内置主题的两层标题', () => {
 })
 
 describe('内置主题的页面与代码块', () => {
-  it.each(BUILTIN_THEMES)('$token.id 的左右页面内距默认为 0', ({ token }) => {
-    expect(token.page.paddingLeft).toBe(0)
-    expect(token.page.paddingRight).toBe(0)
+  it.each(BUILTIN_THEMES)('$token.id 的四边页面内距默认为 0', ({ token }) => {
+    expect(token.page).toMatchObject({
+      paddingTop: 0,
+      paddingRight: 0,
+      paddingBottom: 0,
+      paddingLeft: 0,
+    })
   })
 
   it.each(BUILTIN_THEMES)('$token.id 显式写入代码块背景色', ({ token }) => {

@@ -485,13 +485,12 @@ function testTheme(): void {
     qingci.token.text.lineHeight === 1.8 && qingci.token.text.letterSpacing === 0.02
   )
   check(
-    '1.1 内置主题只保留上下页面内距',
+    '1.1 内置主题页面内距为 0 且保持两层标题字号',
     BUILTIN_THEMES.every(({ token }) => {
-      const isShujuan = token.id === 'shujuan'
       return (
-        token.page.paddingTop === (isShujuan ? 32 : 40) &&
+        token.page.paddingTop === 0 &&
         token.page.paddingRight === 0 &&
-        token.page.paddingBottom === 40 &&
+        token.page.paddingBottom === 0 &&
         token.page.paddingLeft === 0 &&
         token.h1.fontSize === 20 &&
         token.h2.fontSize === 20 &&
@@ -609,8 +608,8 @@ function testTheme(): void {
   )
   check(
     '1.1 导出使用 token 额外内距',
-    exportRootStyle(DEFAULT_THEME.token).includes('padding: 40px 0px 40px 0px') &&
-      exportRootStyle(extraPaddingToken).includes('padding: 40px 6px 40px 8px')
+    exportRootStyle(DEFAULT_THEME.token).includes('padding: 0px 0px 0px 0px') &&
+      exportRootStyle(extraPaddingToken).includes('padding: 0px 6px 0px 8px')
   )
   check('1.1 导出 CSS 不含变量', !exportCss.includes('var('))
   check(

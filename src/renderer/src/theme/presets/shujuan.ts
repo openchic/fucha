@@ -32,9 +32,9 @@ const token = {
   borderColor: '#ece5db',
   headingColor: '#1e1a18',
   page: {
-    paddingTop: 32,
+    paddingTop: 0,
     paddingRight: 0,
-    paddingBottom: 40,
+    paddingBottom: 0,
     paddingLeft: 0,
   },
   h1: {

@@ -17,9 +17,9 @@ const token = {
   borderColor: '#d4e0d6',
   headingColor: '#262626',
   page: {
-    paddingTop: 40,
+    paddingTop: 0,
     paddingRight: 0,
-    paddingBottom: 40,
+    paddingBottom: 0,
     paddingLeft: 0,
   },
   h1: {
