@@ -1,8 +1,7 @@
 [
   {
     "version": "0.3.0",
-    "version_type": "minor",
-    "source_sha": "5c1163d4cd9da01a7c873b2225488f3d2ec423ad",
+    "published_at": "2026-12-19T10:56:35.565Z",
     "notes": {
       "zh-CN": [
         "修复了 macOS 应用名称资源的隔离问题。",
@@ -12,6 +11,23 @@
         "Fixed the isolation issue with macOS app name resources.",
         "Removed the built-in page padding from the theme."
       ]
+    },
+    "assets": {
+      "macos": {
+        "name": "fucha-0.3.0-macos.dmg",
+        "size": 209284472,
+        "sha256": "9e1cd7561cb1a422308fb69e23c1e9209bc568be8dd0a31a2a6a283be40fdec6"
+      },
+      "windows": {
+        "name": "fucha-0.3.0-windows-x64.exe",
+        "size": 104806470,
+        "sha256": "936a979f7b85ff150469b572ed737d5a28ee58971004c7488d73eab6c4f54551"
+      },
+      "linux": {
+        "name": "fucha-0.3.0-linux-x64.AppImage",
+        "size": 119835211,
+        "sha256": "0d573739397a2c3723f691ab03e4402447dfc3d14eada217f9087a258b131223"
+      }
     }
   },
   {
