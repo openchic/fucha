@@ -1,5 +1,20 @@
 [
   {
+    "version": "0.3.0",
+    "version_type": "minor",
+    "source_sha": "5c1163d4cd9da01a7c873b2225488f3d2ec423ad",
+    "notes": {
+      "zh-CN": [
+        "修复了 macOS 应用名称资源的隔离问题。",
+        "移除了主题内置的页面内边距。"
+      ],
+      "en": [
+        "Fixed the isolation issue with macOS app name resources.",
+        "Removed the built-in page padding from the theme."
+      ]
+    }
+  },
+  {
     "version": "0.2.0",
     "published_at": "2026-11-26T02:52:16.992Z",
     "notes": {
