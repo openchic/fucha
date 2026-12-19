@@ -1,11 +1,9 @@
-extends: ./electron-builder.yml
+extends: ./electron-builder.base.yml
 appId: com.ls63cc.fucha.dev
 productName: 浮槎 Dev
 directories:
   output: dist/dev
 mac:
-  extendInfo:
-    CFBundleDisplayName: 浮槎 Dev
   extraResources:
     - from: build/lproj-dev/zh-Hans.lproj
       to: zh-Hans.lproj
