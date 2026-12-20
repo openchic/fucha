@@ -1,5 +1,18 @@
 [
   {
+    "version": "0.3.1",
+    "version_type": "patch",
+    "source_sha": "009cf52ca227d4760baac2df1daba68df33af289",
+    "notes": {
+      "zh-CN": [
+        "修复了 macOS 上不同区域设置之间无法保持中文应用名称的问题。"
+      ],
+      "en": [
+        "Fixed an issue that prevented Chinese app names from being preserved across different macOS locales."
+      ]
+    }
+  },
+  {
     "version": "0.3.0",
     "published_at": "2026-12-19T10:56:35.565Z",
     "notes": {
