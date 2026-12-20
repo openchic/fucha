@@ -1,8 +1,7 @@
 [
   {
     "version": "0.3.1",
-    "version_type": "patch",
-    "source_sha": "009cf52ca227d4760baac2df1daba68df33af289",
+    "published_at": "2026-12-20T09:28:03.866Z",
     "notes": {
       "zh-CN": [
         "修复了 macOS 上不同区域设置之间无法保持中文应用名称的问题。"
@@ -10,6 +9,28 @@
       "en": [
         "Fixed an issue that prevented Chinese app names from being preserved across different macOS locales."
       ]
+    },
+    "assets": {
+      "macos_arm64": {
+        "name": "fucha-0.3.1-macos-arm64.dmg",
+        "size": 99922124,
+        "sha256": "1bec410f718f0c28b21f6b8d676b2c9c26398fa56f4741141d91adfe3f86568b"
+      },
+      "macos_x64": {
+        "name": "fucha-0.3.1-macos-x64.dmg",
+        "size": 108243602,
+        "sha256": "877216a327e63e913274aa7790a94caf0410514e8146deeb415d80215177cee4"
+      },
+      "windows": {
+        "name": "fucha-0.3.1-windows-x64.exe",
+        "size": 94524184,
+        "sha256": "abdb2c0e693a3e4806de2d46e3849dff575823d7ee76acad7e915a5d640f5db2"
+      },
+      "linux": {
+        "name": "fucha-0.3.1-linux-x64.AppImage",
+        "size": 104647572,
+        "sha256": "27bf3b24959858d0ad51ac24f9666a20f1d0e7c95e0ca3a180b1771a30548c3c"
+      }
     }
   },
   {

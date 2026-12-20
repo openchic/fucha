@@ -1,6 +1,6 @@
 {
   "name": "fucha",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Turn a web link into a publish-ready WeChat article.",
   "main": "./out/main/index.js",
   "packageManager": "pnpm@11.9.0",
