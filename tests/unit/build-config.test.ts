@@ -17,7 +17,7 @@ describe('macOS 打包配置', () => {
       name: '浮槎 Dev',
       resources: 'build/lproj-dev',
     },
-  ])('$config 只包含对应版本的本地化资源', async ({ config, appId, name, resources }) => {
+  ])('$config 所有语言均使用对应版本的中文应用名', async ({ config, appId, name, resources }) => {
     const packager = new Packager(config === 'electron-builder.yml' ? {} : { config })
     await packager.validateConfig()
 
@@ -26,12 +26,25 @@ describe('macOS 打包配置', () => {
     expect(packager.config.executableName).toBe('fucha')
     expect(packager.config.electronLanguages).toEqual(['zh-CN', 'en'])
     expect(packager.config.mac?.artifactName).toBe('${name}-${version}-macos-${arch}.${ext}')
-    expect(packager.config.mac?.extendInfo?.CFBundleDisplayName).toBe('fucha')
-    const locales = ['zh-Hans', 'zh_CN', 'en']
+    expect(packager.config.mac?.extendInfo).toMatchObject({
+      CFBundleDevelopmentRegion: 'zh-Hans',
+      CFBundleDisplayName: 'fucha',
+      LSHasLocalizedDisplayName: true,
+    })
+    const localeSources = {
+      'zh-Hans': 'zh-Hans',
+      zh_CN: 'zh_CN',
+      zh_TW: 'zh_CN',
+      en: 'en',
+      en_GB: 'en',
+    }
     expect(packager.config.mac?.extraResources).toEqual(
-      locales.map((locale) => ({ from: `${resources}/${locale}.lproj`, to: `${locale}.lproj` }))
+      Object.entries(localeSources).map(([locale, source]) => ({
+        from: `${resources}/${source}.lproj`,
+        to: `${locale}.lproj`,
+      }))
     )
-    for (const locale of locales) {
+    for (const locale of new Set(Object.values(localeSources))) {
       const strings = await readFile(
         join(resources, `${locale}.lproj`, 'InfoPlist.strings'),
         'utf8'

@@ -7,5 +7,9 @@ mac:
       to: zh-Hans.lproj
     - from: build/lproj/zh_CN.lproj
       to: zh_CN.lproj
+    - from: build/lproj/zh_CN.lproj
+      to: zh_TW.lproj
     - from: build/lproj/en.lproj
       to: en.lproj
+    - from: build/lproj/en.lproj
+      to: en_GB.lproj
