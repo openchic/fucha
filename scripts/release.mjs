@@ -1,14 +1,6 @@
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import {
-  appendFileSync,
-  constants,
-  lstatSync,
-  readdirSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from 'node:fs'
+import { appendFileSync, constants, lstatSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { open } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
@@ -18,11 +10,31 @@ import { isDeepStrictEqual } from 'node:util'
 const ROOT = process.cwd()
 const RELEASE_TYPES = ['major', 'minor', 'patch']
 const DRAFT_FIELDS = ['reviewed', 'source_sha', 'version_type']
+const MAC_TARGETS = {
+  macos_arm64: {
+    suffix: 'macos-arm64.dmg',
+    label: 'macOS (Apple Silicon)',
+    dir: 'mac-arm64',
+    cpu: 'arm64',
+  },
+  macos_x64: { suffix: 'macos-x64.dmg', label: 'macOS (Intel)', dir: 'mac', cpu: 'x86_64' },
+}
 const PLATFORMS = {
-  macos: { suffix: 'macos.dmg', label: 'macOS (Universal)' },
+  ...MAC_TARGETS,
   windows: { suffix: 'windows-x64.exe', label: 'Windows (x64)' },
   linux: { suffix: 'linux-x64.AppImage', label: 'Linux (x64)' },
 }
+const LEGACY_PLATFORMS = {
+  macos: { suffix: 'macos.dmg', label: 'macOS (Universal)' },
+  windows: PLATFORMS.windows,
+  linux: PLATFORMS.linux,
+}
+
+// Only catalog readers accept the previous three-file layout.
+function catalogPlatforms(assets) {
+  return isRecord(assets) && Object.hasOwn(assets, 'macos') ? LEGACY_PLATFORMS : PLATFORMS
+}
+
 function gitResult(...args) {
   const result = spawnSync('git', args, { cwd: ROOT, encoding: 'utf8' })
   if (result.error) throw result.error
@@ -167,19 +179,20 @@ function validatePublishedAt(timestamp) {
   }
 }
 
-function assetName(version, platform) {
-  return `fucha-${version}-${PLATFORMS[platform].suffix}`
+function assetName(version, platform, platforms = PLATFORMS) {
+  return `fucha-${version}-${platforms[platform].suffix}`
 }
 
 function validateAssets(assets, version) {
-  if (!hasExactKeys(assets, Object.keys(PLATFORMS))) {
-    throw new Error('assets must contain macos, windows and linux')
+  const platforms = catalogPlatforms(assets)
+  if (!hasExactKeys(assets, Object.keys(platforms))) {
+    throw new Error(`assets must contain exactly ${Object.keys(platforms).join(', ')}`)
   }
-  for (const platform of Object.keys(PLATFORMS)) {
+  for (const platform of Object.keys(platforms)) {
     const asset = assets[platform]
     if (
       !hasExactKeys(asset, ['name', 'size', 'sha256']) ||
-      asset.name !== assetName(version, platform) ||
+      asset.name !== assetName(version, platform, platforms) ||
       !Number.isSafeInteger(asset.size) ||
       asset.size <= 0 ||
       typeof asset.sha256 !== 'string' ||
@@ -410,7 +423,7 @@ async function finalize(version, artifactDir) {
   assertUnpublished(version)
   writeFileSync(resolve(ROOT, 'package.json'), updatedPackage)
   writeFileSync(resolve(ROOT, 'changelogs.json'), catalog)
-  console.log(`Finalized ${version} with all three installers`)
+  console.log(`Finalized ${version} with all four installers`)
 }
 
 function finalEntry(version, state) {
@@ -489,11 +502,39 @@ function renderBody(version) {
   const state = readState()
   const entry = finalEntry(version, state)
   const repository = repositoryName(state.packageData)
-  const downloads = Object.entries(PLATFORMS).map(([platform, { label }]) => {
+  const downloads = Object.entries(catalogPlatforms(entry.assets)).map(([platform, { label }]) => {
     const name = entry.assets[platform].name
     return `- [${label}](https://github.com/${repository}/releases/download/v${version}/${encodeURIComponent(name)})`
   })
   return `${entry.notes.en.map((note) => `- ${note}`).join('\n')}\n\n## Downloads\n\n${downloads.join('\n')}`
+}
+
+function verifyMacInstaller(app, dmg, keyFile) {
+  run('codesign', ['--verify', '--deep', '--strict', '--verbose=2', app], { stdio: 'inherit' })
+  run('xcrun', ['stapler', 'validate', app], { stdio: 'inherit' })
+  run('spctl', ['--assess', '--type', 'execute', '--verbose=2', app], { stdio: 'inherit' })
+  const notarization = run('xcrun', [
+    'notarytool',
+    'submit',
+    dmg,
+    '--key',
+    keyFile,
+    '--key-id',
+    process.env.APPLE_API_KEY_ID,
+    '--issuer',
+    process.env.APPLE_API_ISSUER_ID,
+    '--wait',
+  ])
+  if (!/^\s*status: Accepted$/m.test(notarization)) {
+    throw new Error(`${dmg} notarization failed: ${notarization.trim()}`)
+  }
+  run('xcrun', ['stapler', 'staple', dmg], { stdio: 'inherit' })
+  run('xcrun', ['stapler', 'validate', dmg], { stdio: 'inherit' })
+  run('codesign', ['--verify', '--strict', '--verbose=2', dmg], { stdio: 'inherit' })
+  run('spctl', ['--assess', '--type', 'open', '--context', 'context:primary-signature', dmg], {
+    stdio: 'inherit',
+  })
+  console.log(`Signed and notarized ${dmg}`)
 }
 
 function packageMac() {
@@ -518,7 +559,8 @@ function packageMac() {
         'electron-builder',
         '--mac',
         'dmg',
-        '--universal',
+        '--arm64',
+        '--x64',
         '--publish',
         'never',
         '--config.forceCodeSigning=true',
@@ -538,35 +580,14 @@ function packageMac() {
         },
       }
     )
-    const app = 'dist/mac-universal/fucha.app'
-    run('codesign', ['--verify', '--deep', '--strict', '--verbose=2', app], { stdio: 'inherit' })
-    run('xcrun', ['stapler', 'validate', app], { stdio: 'inherit' })
-    run('spctl', ['--assess', '--type', 'execute', '--verbose=2', app], { stdio: 'inherit' })
-    const dmgs = readdirSync(join(ROOT, 'dist')).filter((name) => name.endsWith('.dmg'))
-    if (dmgs.length !== 1) throw new Error('Expected exactly one macOS DMG')
-    const dmg = join(ROOT, 'dist', dmgs[0])
-    const notarization = run('xcrun', [
-      'notarytool',
-      'submit',
-      dmg,
-      '--key',
-      keyFile,
-      '--key-id',
-      process.env.APPLE_API_KEY_ID,
-      '--issuer',
-      process.env.APPLE_API_ISSUER_ID,
-      '--wait',
-    ])
-    if (!/^\s*status: Accepted$/m.test(notarization)) {
-      throw new Error(`macOS DMG notarization failed: ${notarization.trim()}`)
+    const { version } = readState().packageData
+    for (const [platform, { dir, cpu }] of Object.entries(MAC_TARGETS)) {
+      const app = join('dist', dir, 'fucha.app')
+      const dmg = join(ROOT, 'dist', assetName(version, platform))
+      const arch = run('lipo', ['-archs', join(app, 'Contents/MacOS/fucha')]).trim()
+      if (arch !== cpu) throw new Error(`Expected ${cpu} in ${app}, got ${arch}`)
+      verifyMacInstaller(app, dmg, keyFile)
     }
-    run('xcrun', ['stapler', 'staple', dmg], { stdio: 'inherit' })
-    run('xcrun', ['stapler', 'validate', dmg], { stdio: 'inherit' })
-    run('codesign', ['--verify', '--strict', '--verbose=2', dmg], { stdio: 'inherit' })
-    run('spctl', ['--assess', '--type', 'open', '--context', 'context:primary-signature', dmg], {
-      stdio: 'inherit',
-    })
-    console.log(`Signed and notarized ${dmgs[0]}`)
   } finally {
     rmSync(keyFile, { force: true })
   }

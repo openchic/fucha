@@ -7,9 +7,22 @@
 1. 在 `main` 上手动运行 Release，选择 `major`、`minor` 或 `patch`。工作流读取 `package.json` 的基础版本，交给 release-bits 按最近发布标签生成中英文增量说明；首次发布使用完整历史，不发送源码或 diff。
 2. action 自动创建 `changelogs/v<版本>` 草稿 PR，**只修改根目录 `changelogs.json`，不修改应用版本或创建标签**。重复运行幂等复用已有 PR、分支和草稿，不覆盖人工编辑；PR 关闭后自动删除发布分支。
 3. 审核双语内容，将 PR 标为 ready 并合并。**合并即批准构建发布**。日志生成后如有应用代码变化，需关闭旧 PR 后重新准备。
-4. 校验代码快照；测试由可复用的 [test.yml](../.github/workflows/test.yml) 运行（`main` 上仅源码、测试与构建配置、workflow 的变更会触发该工作流），依次执行类型检查、Lint、单元与组件测试和真实 Electron 集成测试。仅在各构建工作目录临时设置候选版本，打包 macOS Universal DMG、Windows x64 NSIS 安装包和 Linux x64 AppImage。macOS 使用 electron-builder 内置流程：临时钥匙串导入 Developer ID 证书，开启 hardened runtime 签名 App 和 DMG；App 由 `@electron/notarize` 公证并装订票据，DMG 由 `notarytool` 提交公证并装订；脚本只写临时 API Key 文件，并用 `codesign`、`stapler validate`、`spctl` 验签。
-5. 三端安装包全部成功并上传 Artifact 后，核验名称、大小与 SHA-256；将正式版本写入 `package.json`，将最终双语日志与产物信息写入 `changelogs.json`，**最后创建一笔发布提交，并原子推送提交和 `v<版本>` 标签**。构建、公证或上传 Artifact 失败都不会留下版本提交和标签；不覆盖期间新增的 `main` 提交。
-6. 创建或更新 GitHub Release，上传三端安装包。Release 正文只使用英文说明，并附三端直接下载链接；Actions 摘要也提供 Release 与下载链接。
+4. 校验代码快照；测试由可复用的 [test.yml](../.github/workflows/test.yml) 运行（`main` 上仅源码、测试与构建配置、workflow 的变更会触发该工作流），依次执行类型检查、Lint、单元与组件测试和真实 Electron 集成测试。仅在各构建工作目录临时设置候选版本，分别打包 macOS Apple Silicon（arm64）和 Intel（x64）DMG、Windows x64 NSIS 安装包和 Linux x64 AppImage。macOS 使用 electron-builder 内置流程：临时钥匙串导入 Developer ID 证书，开启 hardened runtime 签名 App 和 DMG；App 由 `@electron/notarize` 公证并装订票据，DMG 由 `notarytool` 提交公证并装订；脚本只写临时 API Key 文件，并用 `codesign`、`stapler validate`、`spctl` 验签。
+5. 两个 DMG 共用一个 macOS Artifact。四个安装包全部上传后，核验名称、大小与 SHA-256；将正式版本写入 `package.json`，将最终双语日志与产物信息写入 `changelogs.json`，**最后创建一笔发布提交，并原子推送提交和 `v<版本>` 标签**。构建、公证或上传 Artifact 失败都不会留下版本提交和标签；不覆盖期间新增的 `main` 提交。
+6. 创建或更新 GitHub Release，上传四个安装包。Release 正文只使用英文说明，并附四个直接下载链接；Actions 摘要也提供 Release 与下载链接。
+
+## macOS 下载与验证
+
+| 处理器        | 文件名                         | 校验主程序架构 |
+| ------------- | ------------------------------ | -------------- |
+| Apple Silicon | `fucha-<版本>-macos-arm64.dmg` | `arm64`        |
+| Intel         | `fucha-<版本>-macos-x64.dmg`   | `x86_64`       |
+
+构建任务用 `lipo -archs` 检查各自的主程序，逐一验证 App 和 DMG。任一架构缺失、架构不符或公证失败都会阻止发布。两种安装包都安装为 `fucha.app`，沿用原来的应用标识和用户数据目录。
+
+三端的 Electron 运行时只保留简体中文和英文资源。
+
+Vite 已打入页面的依赖放在 `devDependencies`，主进程和预加载脚本运行时需要从外部加载的包放在 `dependencies`。
 
 ## 失败重试
 
@@ -19,7 +32,7 @@ Artifact 保留 30 天。上传 Release 失败时选择 **Re-run failed jobs**�
 
 ## changelogs.json
 
-按版本倒序的数组。正式条目使用 `version`、`published_at`、`notes.zh-CN`、`notes.en`；三端产物记录在 `assets.macos/windows/linux`，每项包含 `name`、`size`、`sha256`。release-bits 草稿包含 `version`、`notes`、`source_sha`，递增模式另含 `version_type`，不写审核字段；合并 PR 即确认，正式发布时去除草稿字段，历史条目保持不变。
+按版本倒序的数组。正式条目使用 `version`、`published_at`、`notes.zh-CN`、`notes.en`；四个安装包分别记录在 `assets` 下的 `macos_arm64`、`macos_x64`、`windows` 和 `linux`，每项包含 `name`、`size`、`sha256`。旧版 `macos` 仍指向原来的 Universal DMG。release-bits 草稿包含 `version`、`notes`、`source_sha`，递增模式另含 `version_type`，不写审核字段；合并 PR 即确认，正式发布时去除草稿字段，历史条目保持不变。
 
 ## 仓库设置
 

@@ -16,7 +16,8 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 const RELEASE = fileURLToPath(new URL('../../scripts/release.mjs', import.meta.url))
 const VERSION = '1.2.4'
 const ASSET_NAMES = [
-  `fucha-${VERSION}-macos.dmg`,
+  `fucha-${VERSION}-macos-arm64.dmg`,
+  `fucha-${VERSION}-macos-x64.dmg`,
   `fucha-${VERSION}-windows-x64.exe`,
   `fucha-${VERSION}-linux-x64.AppImage`,
 ]
@@ -137,7 +138,7 @@ afterEach(() => {
 })
 
 describe('late release commit and publication retries', () => {
-  it('commits only after three installers exist and publishes English notes with downloads', () => {
+  it('commits only after four installers exist and publishes English notes with downloads', () => {
     const result = run()
     expect(result.status, result.stderr).toBe(0)
     expect(git('rev-list', '--count', `${mergeSha}..origin/main`)).toBe('1')
@@ -154,7 +155,7 @@ describe('late release commit and publication retries', () => {
   })
 
   it('stops before committing or creating a tag if an installer is absent', () => {
-    rmSync(join(assets, ASSET_NAMES[2]))
+    rmSync(join(assets, ASSET_NAMES[1]))
     const result = run()
     expect(result.status).not.toBe(0)
     expect(git('rev-parse', 'origin/main')).toBe(mergeSha)

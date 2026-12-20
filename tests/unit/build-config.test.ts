@@ -24,6 +24,8 @@ describe('macOS 打包配置', () => {
     expect(packager.config.appId).toBe(appId)
     expect(packager.config.productName).toBe(name)
     expect(packager.config.executableName).toBe('fucha')
+    expect(packager.config.electronLanguages).toEqual(['zh-CN', 'en'])
+    expect(packager.config.mac?.artifactName).toBe('${name}-${version}-macos-${arch}.${ext}')
     expect(packager.config.mac?.extendInfo?.CFBundleDisplayName).toBe('fucha')
     const locales = ['zh-Hans', 'zh_CN', 'en']
     expect(packager.config.mac?.extraResources).toEqual(

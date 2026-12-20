@@ -35,12 +35,15 @@ pnpm dev
 
 ## 打包
 
-| 平台      | 命令                 |
-| --------- | -------------------- |
-| macOS     | `pnpm build:mac`     |
-| macOS Dev | `pnpm build:mac:dev` |
-| Windows   | `pnpm build:win`     |
-| Linux     | `pnpm build:linux`   |
+| 平台                                     | 命令                           |
+| ---------------------------------------- | ------------------------------ |
+| macOS（当前架构）                        | `pnpm build:mac`               |
+| macOS（Apple Silicon 和 Intel 分别打包） | `pnpm build:mac --arm64 --x64` |
+| macOS Dev                                | `pnpm build:mac:dev`           |
+| Windows                                  | `pnpm build:win`               |
+| Linux                                    | `pnpm build:linux`             |
+
+macOS 用户可在「关于本机」中查看芯片。Apple Silicon 选择 `macos-arm64.dmg`，Intel 选择 `macos-x64.dmg`。
 
 ## 发版
 

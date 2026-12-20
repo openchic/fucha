@@ -127,7 +127,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Build app
         run: pnpm exec electron-vite build
-      - name: Sign, notarize and staple universal macOS DMG
+      - name: Sign, notarize and staple Apple Silicon and Intel DMGs
         if: matrix.platform == 'mac'
         env:
           CSC_FOR_PULL_REQUEST: 'true'
@@ -150,7 +150,9 @@ jobs:
         id: artifact-mac
         with:
           name: release-mac-${{ github.run_id }}-${{ github.run_attempt }}
-          path: dist/fucha-${{ needs.check.outputs.version }}-macos.dmg
+          path: |
+            dist/fucha-${{ needs.check.outputs.version }}-macos-arm64.dmg
+            dist/fucha-${{ needs.check.outputs.version }}-macos-x64.dmg
           if-no-files-found: error
           retention-days: 30
       - uses: actions/upload-artifact@v7

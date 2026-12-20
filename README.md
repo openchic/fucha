@@ -35,12 +35,15 @@ The renderer hot-reloads; main-process and preload changes restart Electron auto
 
 ## Packaging
 
-| Platform  | Command              |
-| --------- | -------------------- |
-| macOS     | `pnpm build:mac`     |
-| macOS Dev | `pnpm build:mac:dev` |
-| Windows   | `pnpm build:win`     |
-| Linux     | `pnpm build:linux`   |
+| Platform                                        | Command                        |
+| ----------------------------------------------- | ------------------------------ |
+| macOS (current architecture)                    | `pnpm build:mac`               |
+| macOS (separate Apple Silicon and Intel builds) | `pnpm build:mac --arm64 --x64` |
+| macOS Dev                                       | `pnpm build:mac:dev`           |
+| Windows                                         | `pnpm build:win`               |
+| Linux                                           | `pnpm build:linux`             |
+
+Check About This Mac to identify your chip. Choose `macos-arm64.dmg` for Apple Silicon or `macos-x64.dmg` for Intel.
 
 ## Release
 

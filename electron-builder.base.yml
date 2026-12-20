@@ -1,4 +1,5 @@
 executableName: fucha
+electronLanguages: [zh-CN, en]
 artifactName: ${name}-${version}-${os}-${arch}.${ext}
 directories:
   buildResources: build
@@ -18,7 +19,7 @@ nsis:
   createDesktopShortcut: always
 mac:
   icon: build/macos-icon.icns
-  artifactName: ${name}-${version}-macos.${ext}
+  artifactName: ${name}-${version}-macos-${arch}.${ext}
   target:
     - dmg
     - zip

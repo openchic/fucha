@@ -5,6 +5,7 @@ import {
   mkdirSync,
   mkdtempSync,
   readFileSync,
+  realpathSync,
   rmSync,
   statSync,
   symlinkSync,
@@ -38,7 +39,8 @@ const HISTORY = [
   },
 ]
 const SUFFIXES = {
-  macos: 'macos.dmg',
+  macos_arm64: 'macos-arm64.dmg',
+  macos_x64: 'macos-x64.dmg',
   windows: 'windows-x64.exe',
   linux: 'linux-x64.AppImage',
 }
@@ -165,7 +167,7 @@ function mergeDraft(): string {
 
 function createArtifacts(version = VERSION): { directory: string; assets: Assets } {
   const directory = join(repo, 'installers')
-  mkdirSync(directory)
+  mkdirSync(directory, { recursive: true })
   function createAsset(platform: keyof Assets): Asset {
     const name = `fucha-${version}-${SUFFIXES[platform]}`
     const bytes = Buffer.from(`Installer fixture for ${platform}\n`)
@@ -175,7 +177,8 @@ function createArtifacts(version = VERSION): { directory: string; assets: Assets
   return {
     directory,
     assets: {
-      macos: createAsset('macos'),
+      macos_arm64: createAsset('macos_arm64'),
+      macos_x64: createAsset('macos_x64'),
       windows: createAsset('windows'),
       linux: createAsset('linux'),
     },
@@ -216,6 +219,67 @@ beforeEach(() => {
 
 afterEach(() => {
   rmSync(repo, { recursive: true, force: true })
+})
+
+describe.runIf(process.platform === 'darwin')('release CLI: signed macOS releases', () => {
+  function packageMac(overrides: NodeJS.ProcessEnv = {}) {
+    const bin = join(repo, 'bin')
+    mkdirSync(bin)
+    for (const command of ['pnpm', 'lipo', 'codesign', 'spctl', 'xcrun']) {
+      writeFileSync(
+        join(bin, command),
+        `#!/bin/sh
+echo "${command} $*" >> calls.log
+case "${command} $*" in
+  "lipo -archs dist/mac-arm64/"*) echo arm64 ;;
+  "lipo -archs dist/mac/"*) echo "$INTEL_CPU" ;;
+  "xcrun notarytool submit "*"x64.dmg "*) echo "status: $INTEL_STATUS" ;;
+  "xcrun notarytool submit "*) echo "status: Accepted" ;;
+esac
+`,
+        { mode: 0o755 }
+      )
+    }
+    const result = run(['package'], {
+      env: {
+        PATH: bin,
+        RUNNER_TEMP: repo,
+        DEVELOPER_ID_CERTIFICATE_P12: 'fixture',
+        DEVELOPER_ID_CERTIFICATE_PASSWORD: 'fixture',
+        APPLE_API_KEY: 'fixture',
+        APPLE_API_KEY_ID: 'fixture',
+        APPLE_API_ISSUER_ID: 'fixture',
+        INTEL_CPU: 'x86_64',
+        INTEL_STATUS: 'Accepted',
+        ...overrides,
+      },
+    })
+    expect(existsSync(join(repo, `notary-key-${result.pid}`))).toBe(false)
+    return { result, calls: readFileSync(join(repo, 'calls.log'), 'utf8') }
+  }
+
+  it('checks and staples both architecture-specific installers', () => {
+    const { result, calls } = packageMac()
+    expect(result.status, result.stderr).toBe(0)
+    expect(calls).toContain('electron-builder --mac dmg --arm64 --x64 --publish never')
+    for (const arch of ['arm64', 'x64']) {
+      const dmg = join(realpathSync(repo), 'dist', `fucha-${PACKAGE.version}-macos-${arch}.dmg`)
+      expect(calls).toContain(`xcrun notarytool submit ${dmg}`)
+      expect(calls).toContain(`xcrun stapler staple ${dmg}`)
+      expect(calls).toContain(`xcrun stapler validate ${dmg}`)
+      expect(calls).toContain(`codesign --verify --strict --verbose=2 ${dmg}`)
+    }
+  })
+
+  it.each([
+    { env: { INTEL_CPU: 'arm64' }, error: 'Expected x86_64' },
+    { env: { INTEL_STATUS: 'Invalid' }, error: 'notarization failed' },
+  ])('rejects an invalid Intel build with $error', ({ env, error }) => {
+    const { result, calls } = packageMac(env)
+    expect(result.status).toBe(1)
+    expect(result.stderr).toContain(error)
+    expect(calls).not.toMatch(/stapler staple .*x64\.dmg/)
+  })
 })
 
 describe('release CLI: arguments', () => {
@@ -480,10 +544,10 @@ describe('release CLI: finalize all platform installers', () => {
     mergeDraft()
     const { directory, assets } = createArtifacts()
     const bytes = Buffer.alloc(2 * 1024 * 1024 + 37, 123)
-    writeFileSync(join(directory, assets.macos.name), bytes)
+    writeFileSync(join(directory, assets.macos_arm64.name), bytes)
     succeed('finalize', VERSION, directory)
-    expect(readJson<Published[]>('changelogs.json')[0].assets.macos).toEqual({
-      name: assets.macos.name,
+    expect(readJson<Published[]>('changelogs.json')[0].assets.macos_arm64).toEqual({
+      name: assets.macos_arm64.name,
       size: bytes.length,
       sha256: createHash('sha256').update(bytes).digest('hex'),
     })
@@ -521,7 +585,7 @@ describe('release CLI: finalize all platform installers', () => {
       const path = join(directory, assets.linux.name)
       rmSync(path)
       if (kind === 'empty') writeFileSync(path, '')
-      if (kind === 'symlink') symlinkSync(join(directory, assets.macos.name), path)
+      if (kind === 'symlink') symlinkSync(join(directory, assets.macos_arm64.name), path)
       if (kind === 'directory') mkdirSync(path)
       if (kind === 'fifo') execFileSync('mkfifo', [path])
       fail(
@@ -539,11 +603,11 @@ describe('release CLI: finalize all platform installers', () => {
     fail(['finalize', VERSION, link], 'real directory, not a symlink')
   })
 
-  it('does not mistake arm64-only DMGs for the universal installer', () => {
+  it('does not substitute a legacy Universal DMG for a missing Apple Silicon installer', () => {
     mergeDraft()
     const { directory, assets } = createArtifacts()
-    rmSync(join(directory, assets.macos.name))
-    writeFileSync(join(directory, `fucha-${VERSION}-mac-arm64.dmg`), 'arm64 only')
+    rmSync(join(directory, assets.macos_arm64.name))
+    writeFileSync(join(directory, `fucha-${VERSION}-macos.dmg`), 'universal')
     fail(['finalize', VERSION, directory], 'ENOENT')
   })
 })
@@ -721,7 +785,7 @@ describe('release CLI: immutable retry verification', () => {
   it('rejects modified local bytes even when the size is unchanged', () => {
     const { mergeSha, directory, assets } = finalizeDraft()
     publish()
-    writeFileSync(join(directory, assets.macos.name), Buffer.alloc(assets.macos.size))
+    writeFileSync(join(directory, assets.macos_arm64.name), Buffer.alloc(assets.macos_arm64.size))
     fail(['verify-final', VERSION, directory, mergeSha], 'SHA-256 hashes must match')
   })
 
@@ -734,12 +798,27 @@ describe('release CLI: immutable retry verification', () => {
 })
 
 describe('release CLI: English GitHub Release body', () => {
-  it('outputs only English notes and three correctly versioned download links', () => {
+  it('keeps legacy Universal downloads readable and unchanged after a split release', () => {
+    const { windows, linux, macos_arm64: arm } = createArtifacts(PACKAGE.version).assets
+    const macos = { ...arm, name: `fucha-${PACKAGE.version}-macos.dmg` }
+    const previous = { ...HISTORY[0], assets: { macos, windows, linux } }
+    writeJson('changelogs.json', [previous])
+    commit('chore: previous release')
+    expect(succeed('body', PACKAGE.version)).toContain(`/${macos.name})`)
+    mergeDraft()
+    const { directory } = createArtifacts()
+    succeed('finalize', VERSION, directory)
+    expect(readJson<unknown[]>('changelogs.json')[1]).toEqual(previous)
+    expect(succeed('body', VERSION)).not.toContain('Universal')
+  })
+
+  it('outputs only English notes and four correctly versioned download links', () => {
     finalizeDraft()
     const before = snapshot()
     expect(succeed('body', VERSION)).toBe(
       '- Improve preview\n- Fix export\n\n## Downloads\n\n' +
-        `- [macOS (Universal)](https://github.com/openchic/fucha/releases/download/v${VERSION}/fucha-${VERSION}-macos.dmg)\n` +
+        `- [macOS (Apple Silicon)](https://github.com/openchic/fucha/releases/download/v${VERSION}/fucha-${VERSION}-macos-arm64.dmg)\n` +
+        `- [macOS (Intel)](https://github.com/openchic/fucha/releases/download/v${VERSION}/fucha-${VERSION}-macos-x64.dmg)\n` +
         `- [Windows (x64)](https://github.com/openchic/fucha/releases/download/v${VERSION}/fucha-${VERSION}-windows-x64.exe)\n` +
         `- [Linux (x64)](https://github.com/openchic/fucha/releases/download/v${VERSION}/fucha-${VERSION}-linux-x64.AppImage)\n`
     )
@@ -754,7 +833,7 @@ describe('release CLI: English GitHub Release body', () => {
     expect(result.status).toBe(0)
     expect(
       result.stdout.match(/https:\/\/github.com\/Another-Owner\/project.name\/releases\/download/g)
-    ).toHaveLength(3)
+    ).toHaveLength(4)
     expect(result.stdout).not.toContain('openchic/fucha')
     expect(result.stdout).not.toMatch(/改进|修复|旧记录/)
   })
