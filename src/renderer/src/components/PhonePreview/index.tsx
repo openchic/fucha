@@ -29,6 +29,9 @@ type PhonePreviewProps = {
   styleCss: string
   html: string
   bodyRef?: RefObject<HTMLDivElement | null>
+  viewportRef?: RefObject<HTMLDivElement | null>
+  deviceValue?: string
+  onDeviceChange?: (value: string) => void
   variables?: Record<string, string>
   title?: string
   ariaLabel?: string
@@ -37,13 +40,26 @@ type PhonePreviewProps = {
 
 /** 手机预览面板：设备选择、圆角画布与正文滚动区；主题示例预览与文章预览共用 */
 export const PhonePreview = (props: PhonePreviewProps) => {
-  const { styleCss, html, bodyRef, variables, title, ariaLabel = '手机预览', className } = props
-  const [deviceValue, setDeviceValue] = useState(PREVIEW_DEVICES[0].value)
+  const {
+    styleCss,
+    html,
+    bodyRef,
+    viewportRef,
+    deviceValue,
+    onDeviceChange,
+    variables,
+    title,
+    ariaLabel = '手机预览',
+    className,
+  } = props
+  const [localDeviceValue, setLocalDeviceValue] = useState(PREVIEW_DEVICES[0].value)
   const [time, setTime] = useState(statusTime)
   const [stageSize, setStageSize] = useState<{ width: number; height: number } | null>(null)
   const [ready, setReady] = useState(false)
   const stageRef = useRef<HTMLDivElement>(null)
-  const device = PREVIEW_DEVICES.find((item) => item.value === deviceValue) ?? PREVIEW_DEVICES[0]
+  const device =
+    PREVIEW_DEVICES.find((item) => item.value === (deviceValue ?? localDeviceValue)) ??
+    PREVIEW_DEVICES[0]
   const frameWidth = device.width + 8
   const frameHeight = device.height + 8
   const scale = stageSize
@@ -90,7 +106,7 @@ export const PhonePreview = (props: PhonePreviewProps) => {
             label="预览设备"
             value={device.value}
             options={PREVIEW_DEVICES}
-            onChange={setDeviceValue}
+            onChange={onDeviceChange ?? setLocalDeviceValue}
           />
         </div>
       </div>
@@ -190,7 +206,9 @@ export const PhonePreview = (props: PhonePreviewProps) => {
                 <span className="absolute top-1/2 right-[26px] h-[4px] w-[4px] -translate-y-1/2 rounded-full bg-[#23252a]" />
               </div>
               <div className="h-14 flex-none" />
-              <div className="min-h-0 flex-1 overflow-y-auto pb-6 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              <div
+                ref={viewportRef}
+                className="min-h-0 flex-1 overflow-y-auto pb-6 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                 {/* html 已在提取或快照读取时经白名单净化 */}
                 <div
                   ref={bodyRef}

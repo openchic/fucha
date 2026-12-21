@@ -1,12 +1,17 @@
 import type { Article } from '@shared/types'
 import type { StoredImageInput } from '@shared/store-types'
 import { usePageBridge } from '@shared/pageBridge'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { ArticleMeta, ErrorPanel, LoadingPanel, PhonePreview, ReadingPage } from '../../components'
 import { useArticleExport, useArticlePreview, useArticleTheme, useThemeLibrary } from '../../hooks'
 import { updatePreviewImages } from '../../pipeline/images'
 import { buildPreviewStyle, previewStyleVariables } from '../../theme/apply'
+import {
+  captureReadingPosition,
+  restoreReadingPosition,
+  type ReadingPosition,
+} from './reading-position'
 
 function toStoredImages(article: Article): StoredImageInput[] {
   return article.images.map(({ id, originalUrl, status, width, height }) => ({
@@ -30,7 +35,10 @@ const PreviewContent = ({ url, snapshotHash }: PreviewContentProps) => {
   const { setPage, refreshHistory } = usePageBridge()
   const { state, retry, refresh } = useArticlePreview(url, { snapshotHash })
   const [phonePreview, setPhonePreview] = useState(false)
+  const [phoneDevice, setPhoneDevice] = useState<string>()
   const articleBodyRef = useRef<HTMLDivElement>(null)
+  const viewportRef = useRef<HTMLDivElement>(null)
+  const pendingPosition = useRef<{ articleHash: string; position: ReadingPosition | null }>(null)
   const savedHashRef = useRef('')
   const savedSnapshotRef = useRef('')
   const visitedSnapshotRef = useRef('')
@@ -56,6 +64,17 @@ const PreviewContent = ({ url, snapshotHash }: PreviewContentProps) => {
     articleHash ?? '',
     articleTheme.activeTheme
   )
+
+  useLayoutEffect(() => {
+    const pending = pendingPosition.current
+    pendingPosition.current = null
+    const viewport = viewportRef.current
+    const body = articleBodyRef.current
+    if (viewport && body) {
+      const position = pending?.articleHash === articleHash ? pending.position : null
+      restoreReadingPosition(viewport, body, position)
+    }
+  }, [articleHash, phonePreview])
 
   useEffect(() => {
     setPage({ activeHash: articleHash ?? undefined })
@@ -106,6 +125,14 @@ const PreviewContent = ({ url, snapshotHash }: PreviewContentProps) => {
   const cancel = (): void => {
     navigate(`/?url=${encodeURIComponent(url)}`)
   }
+  const togglePhonePreview = (): void => {
+    const viewport = viewportRef.current
+    const body = articleBodyRef.current
+    if (articleHash && viewport && body) {
+      pendingPosition.current = { articleHash, position: captureReadingPosition(viewport, body) }
+    }
+    setPhonePreview((value) => !value)
+  }
 
   return (
     <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col bg-surface">
@@ -133,7 +160,7 @@ const PreviewContent = ({ url, snapshotHash }: PreviewContentProps) => {
             onCopy={copy}
             exportState={exportState}
             phonePreview={phonePreview}
-            onTogglePhonePreview={() => setPhonePreview((value) => !value)}
+            onTogglePhonePreview={togglePhonePreview}
           />
           {phonePreview ? (
             <PhonePreview
@@ -141,10 +168,13 @@ const PreviewContent = ({ url, snapshotHash }: PreviewContentProps) => {
               variables={previewVariables}
               html={state.previewHtml}
               bodyRef={articleBodyRef}
+              viewportRef={viewportRef}
+              deviceValue={phoneDevice}
+              onDeviceChange={setPhoneDevice}
               className="animate-fade-in"
             />
           ) : (
-            <ReadingPage variables={previewVariables}>
+            <ReadingPage variables={previewVariables} viewportRef={viewportRef}>
               <style dangerouslySetInnerHTML={{ __html: previewCss }} />
               {/* html 已在提取或快照读取时经白名单净化 */}
               <div

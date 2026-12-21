@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 import { defaultPreset } from '../../src/renderer/src/theme/presets/default'
 import { expect, expectPassing, test } from './fixtures'
 import { startFixtureServer } from './support/server'
@@ -23,6 +23,84 @@ async function openPreview(
 
 test('主题 token、预设与 CSS 生成规则', async ({ checks }) => {
   expectPassing(await checks.run(['theme']))
+})
+
+test('同一篇文章切换桌面和手机预览时跟随当前阅读位置', async ({ page }) => {
+  const html = Array.from(
+    { length: 90 },
+    (_, index) => `<p>第 ${index + 1} 段。${'这段文字在手机宽度下会产生更多换行。'.repeat(8)}</p>`
+  ).join('')
+  await openPreview(page, { hash: 'b'.repeat(32), title: '长文一', html })
+
+  const toggle = page.getByRole('button', { name: '手机预览' })
+  const desktop = page.locator('.reading-viewport')
+  const phone = page
+    .getByRole('region', { name: '手机预览' })
+    .locator('.article-body')
+    .locator('..')
+  const scrollToParagraph = (viewport: Locator, index: number) =>
+    viewport.evaluate((el, index) => {
+      const block = el.querySelectorAll('.article-body > p')[index]!
+      const rect = el.getBoundingClientRect()
+      const scale = rect.height / el.clientHeight
+      el.scrollTop += (block.getBoundingClientRect().top - rect.top) / scale + 1
+    }, index)
+  const expectParagraphAtTop = async (viewport: Locator, index: number) => {
+    await expect
+      .poll(() =>
+        viewport.evaluate((el, index) => {
+          const block = el.querySelectorAll('.article-body > p')[index]!
+          return Math.abs(block.getBoundingClientRect().top - el.getBoundingClientRect().top)
+        }, index)
+      )
+      .toBeLessThan(6)
+  }
+
+  await scrollToParagraph(desktop, 29)
+  await expectParagraphAtTop(desktop, 29)
+
+  await toggle.click()
+  await expectParagraphAtTop(phone, 29)
+  await page.getByRole('button', { name: /预览设备|iPhone 18 Pro/ }).click()
+  await page.getByRole('option', { name: /Pixel 7/ }).click()
+  await scrollToParagraph(phone, 51)
+  await expectParagraphAtTop(phone, 51)
+
+  await toggle.click()
+  await expectParagraphAtTop(desktop, 51)
+
+  const textOffset = await desktop.evaluate((el) => {
+    const block = el.querySelectorAll('.article-body > p')[51]!
+    const text = block.firstChild!
+    const range = document.createRange()
+    range.setStart(text, 85)
+    range.setEnd(text, 86)
+    const top = el.getBoundingClientRect().top
+    el.scrollTop += range.getBoundingClientRect().top - top
+    const caret = document.caretRangeFromPoint(block.getBoundingClientRect().left + 1, top + 1)
+    if (caret?.startContainer !== text) throw new Error('未定位到当前段落内的文字')
+    return caret.startOffset
+  })
+  expect(textOffset).toBeGreaterThan(0)
+
+  await toggle.click()
+  await expect(page.getByRole('button', { name: /Pixel 7/ })).toBeVisible()
+  await expect
+    .poll(() =>
+      phone.evaluate((el, offset) => {
+        const text = el.querySelectorAll('.article-body > p')[51]!.firstChild!
+        const range = document.createRange()
+        range.setStart(text, offset)
+        range.setEnd(text, offset + 1)
+        return Math.abs(range.getBoundingClientRect().top - el.getBoundingClientRect().top)
+      }, textOffset)
+    )
+    .toBeLessThan(6)
+
+  await openPreview(page, { hash: 'c'.repeat(32), title: '长文二', html })
+  await expect.poll(() => phone.evaluate((el) => el.scrollTop)).toBe(0)
+  await toggle.click()
+  await expect.poll(() => desktop.evaluate((el) => el.scrollTop)).toBe(0)
 })
 
 test('自定义主题背景铺满桌面纸面并支持覆盖色与透明色', async ({ page }) => {
