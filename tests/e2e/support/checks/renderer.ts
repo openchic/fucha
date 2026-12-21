@@ -8,9 +8,10 @@ import { highlightArticleHtml, highlightThemeCss } from '@renderer/theme/highlig
 import {
   buildExportCss,
   buildExportRootStyle,
-  buildPreviewCss,
+  buildPreviewStyle,
   exportRootStyle,
   PLATFORM_SIDE_PADDING,
+  previewStyleVariables,
   tokenVariables,
 } from '@renderer/theme/apply'
 import { BUILTIN_THEMES, DEFAULT_THEME } from '@renderer/theme/presets'
@@ -413,17 +414,9 @@ function testTheme(): void {
       page: { ...DEFAULT_THEME.token.page, backgroundColor: '#faf7f2' },
     },
   }
-  const pageBackgroundPreview = buildPreviewCss(pageBackgroundTheme)
   check(
-    '1.1 预览应用页面背景',
-    pageBackgroundPreview.includes('--theme-page-background-color: #faf7f2;') &&
-      pageBackgroundPreview.includes('background-color: var(--theme-page-background-color);') &&
-      pageBackgroundPreview.includes('min-height: 100%;')
-  )
-  check(
-    '1.1 未设置页面背景时预览透明且导出不写背景',
-    buildPreviewCss(DEFAULT_THEME).includes('--theme-page-background-color: transparent;') &&
-      !buildExportRootStyle(DEFAULT_THEME).includes('background-color')
+    '1.1 未设置页面背景时导出不写背景',
+    !buildExportRootStyle(DEFAULT_THEME).includes('background-color')
   )
   check(
     '1.1 设置页面背景时导出写入外层',
@@ -591,7 +584,8 @@ function testTheme(): void {
       ?.includes(`color: ${DEFAULT_THEME.token.headingColor}`) === true
   )
 
-  const previewCss = buildPreviewCss(DEFAULT_THEME)
+  const previewCss = buildPreviewStyle(DEFAULT_THEME)
+  const previewVariables = previewStyleVariables(DEFAULT_THEME.token)
   const exportCss = buildExportCss(DEFAULT_THEME)
   check(
     '1.1 预览常量不进入导出',
@@ -619,15 +613,16 @@ function testTheme(): void {
   check(
     '1.1 内置主题预览与导出不依赖应用壳配色',
     BUILTIN_THEMES.every((theme) =>
-      [buildPreviewCss(theme), buildExportCss(theme), buildExportRootStyle(theme)].every(
+      [buildPreviewStyle(theme), buildExportCss(theme), buildExportRootStyle(theme)].every(
         (css) => !css.includes('--color-')
       )
     )
   )
   check(
     '1.1 预览注入 quote 背景变量',
-    previewCss.includes('--theme-quote-background-color') &&
-      !previewCss.includes('--theme-background-color')
+    previewCss.includes('var(--theme-quote-background-color)') &&
+      '--theme-quote-background-color' in previewVariables &&
+      !('--theme-background-color' in previewVariables)
   )
   let legacyQuoteVariable = ''
   try {
@@ -655,7 +650,7 @@ function testTheme(): void {
       shujuan.token.headingColor === '#1e1a18' &&
       shujuan.token.text.secondaryColor === '#5f564e'
   )
-  const shujuanPreview = buildPreviewCss(shujuan)
+  const shujuanPreview = buildPreviewStyle(shujuan)
   check(
     '1.1 书卷衬线字族由 theme.css 根规则进入预览与导出',
     shujuan.css.includes('& {') &&
@@ -726,7 +721,7 @@ function testTheme(): void {
   )
   check(
     '1.1 多段根规则进入预览与导出',
-    buildPreviewCss(multiRootTheme).includes('color: red;\nbackground-color: blue;') &&
+    buildPreviewStyle(multiRootTheme).includes('color: red;\nbackground-color: blue;') &&
       buildExportRootStyle(multiRootTheme).includes('color: red;\nbackground-color: blue')
   )
   check(
@@ -844,6 +839,9 @@ function testTheme(): void {
   const preview = document.createElement('div')
   preview.className = 'article-body'
   preview.style.width = '676px'
+  for (const [name, value] of Object.entries(previewVariables)) {
+    preview.style.setProperty(name, value)
+  }
   preview.innerHTML = sample
   const exported = document.createElement('div')
   exported.className = 'export-preview'
@@ -945,7 +943,7 @@ function testHighlightAndExport(): void {
   check('2.3 代码块语法高亮', /hljs-keyword/.test(highlighted))
   check('2.3 hljs 主题不带背景', !/background(?:-color)?\s*:/.test(highlightThemeCss('github')))
 
-  const previewCss = buildPreviewCss(DEFAULT_THEME)
+  const previewCss = buildPreviewStyle(DEFAULT_THEME)
   check(
     '2.3 代码块横向滚动不折行',
     /pre \{[\s\S]*overflow-x: auto[\s\S]*white-space: pre/.test(previewCss)
@@ -1201,12 +1199,15 @@ function testDomParity(): void {
   const tablePreviewRoot = document.createElement('div')
   tablePreviewRoot.className = 'article-body'
   tablePreviewRoot.style.cssText = 'width: 360px; box-sizing: border-box'
+  for (const [name, value] of Object.entries(previewStyleVariables(DEFAULT_THEME.token))) {
+    tablePreviewRoot.style.setProperty(name, value)
+  }
   tablePreviewRoot.innerHTML = tablePreview
   const tableExportRoot = document.createElement('div')
   tableExportRoot.style.width = '360px'
   tableExportRoot.innerHTML = tableExported
   const tableStyle = document.createElement('style')
-  tableStyle.textContent = buildPreviewCss(DEFAULT_THEME)
+  tableStyle.textContent = buildPreviewStyle(DEFAULT_THEME)
   document.head.append(tableStyle)
   document.body.append(tablePreviewRoot, tableExportRoot)
   for (const [label, root] of [

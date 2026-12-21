@@ -134,21 +134,6 @@ function scopedThemeCss(theme: ThemeDefinition): string {
   return themeCss ? scopeCss(themeCss, '.article-body') : ''
 }
 
-/** 预览：token 变量 + 根规则 + base.css + 装饰 + 语法色 + theme.css，全部限定在 .article-body */
-export function buildPreviewCss(theme: ThemeDefinition): string {
-  const variables = Object.entries(tokenVariables(theme.token))
-    .map(([name, value]) => `  --theme-${name}: ${value};`)
-    .join('\n')
-
-  return [
-    `.article-body {\n${variables}\n${previewCanvas()}${rootDeclarationsOf(theme)}\n}`,
-    SCOPED_BASE_CSS,
-    scopedThemeCss(theme),
-  ]
-    .filter(Boolean)
-    .join('\n\n')
-}
-
 /** 预览静态样式：画布、根规则、base、装饰与语法色；token 变量由预览容器内联，拖动时只改变量 */
 export function buildPreviewStyle(theme: ThemeDefinition): string {
   // 桌面只在滚动区域外绘制一次底色，避免半透明背景叠加。保留 color 以支持 currentColor。
