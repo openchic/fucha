@@ -308,10 +308,18 @@ export function validateThemeCss(css: string): string {
 }
 
 /** `&` 是文章根节点选择器；这里取出它的声明，供预览与导出外层节点使用 */
-export function themeRootDeclarations(css: string): string {
+export function themeRootDeclarations(css: string, properties?: readonly string[]): string {
   return parseCssRules(css)
     .filter((rule) => rule.selector.trim() === '&')
-    .map((rule) => rule.declarations.trim())
+    .map((rule) => {
+      if (!properties) return rule.declarations.trim()
+      return splitDeclarations(rule)
+        .filter((declaration) => {
+          const property = declaration.slice(0, declaration.indexOf(':')).trim().toLowerCase()
+          return properties.includes(property)
+        })
+        .join(';')
+    })
     .filter((declarations) => declarations && declarations !== ';')
     .map((declarations) => (declarations.endsWith(';') ? declarations : `${declarations};`))
     .join('\n')

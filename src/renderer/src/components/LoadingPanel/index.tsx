@@ -2,6 +2,7 @@ import type { Stage } from '../../hooks'
 import './index.css'
 import { Button } from '../Button'
 import { Icon } from '../Icon'
+import { ReadingPage } from '../ReadingPage'
 
 type LoadingPanelProps = {
   stage: Stage
@@ -33,8 +34,8 @@ export const LoadingPanel = (props: LoadingPanelProps) => {
           取消
         </Button>
       </div>
-      <div className="reading-viewport min-h-0 flex-1 overflow-y-auto">
-        <div className="content-column py-10" aria-hidden="true">
+      <ReadingPage>
+        <div className="w-full px-5" aria-hidden="true">
           <div className="skeleton-bar mb-7 h-[22px] w-[42%] rounded-[4px]" />
           <div className="mb-8 grid gap-4">
             {[96, 100, 93, 100, 76].map((width, index) => (
@@ -55,7 +56,7 @@ export const LoadingPanel = (props: LoadingPanelProps) => {
             ))}
           </div>
         </div>
-      </div>
+      </ReadingPage>
     </div>
   )
 }

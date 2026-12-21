@@ -48,10 +48,6 @@
     padding-inline: 24px;
   }
 
-  .reading-viewport {
-    scrollbar-gutter: stable both-edges;
-  }
-
   .drag-region {
     -webkit-app-region: drag;
   }

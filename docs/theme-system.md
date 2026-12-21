@@ -283,8 +283,8 @@ export:
 - 预览不解析 `var()`，直接用浏览器变量。
 - 导出必须把所有 `var(--theme-*)` 替换成具体值，再交给 juice；juice 不解析 CSS 变量。
 - 预览注入时统一加 `.article-body` 作用域；导出由 juice 直接作用于正文子树。
-- 预览把 `page.padding*` 应用到 `.article-body`，左右各加 20px 模拟公众号的基础留白。导出只把 token 内边距写入外层 `section`，基础留白由微信提供。
-- 页面背景由 `page.backgroundColor` 控制：设置时预览作用在 `.article-body` 并至少铺满阅读区，导出写入外层 section 的 `background-color`；未设置时不写背景，保留宿主深色模式。
+- 预览把 `page.padding*` 应用到 `.article-body`，左右各加 20px 模拟公众号的基础留白。正文上下内边距由主题决定，桌面阅读页在滚动区外上下各留 8px。导出使用文章主题的内边距，基础留白由微信提供。
+- `page.backgroundColor` 及 `theme.css` 的根背景规则可为正文设置背景。桌面预览将背景铺满圆角阅读页，包括上下固定留白和两侧滚动条预留区。手机预览仍在 `.article-body` 内绘制背景。导出按主题写入背景，透明正文保留宿主的背景。
 
 ## 正文结构与导出边界
 

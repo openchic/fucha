@@ -13,6 +13,7 @@ import { highlightThemeBackground, highlightThemeCss } from './highlight'
 export const PREVIEW_CONTENT_WIDTH = 676
 /** 微信正文自带的左右留白；预览用它模拟平台边距，导出由平台提供 */
 export const PLATFORM_SIDE_PADDING = 20
+export const PREVIEW_PAGE_WIDTH = `calc(var(--preview-content-width, ${PREVIEW_CONTENT_WIDTH}px) + var(--theme-page-padding-left, 0px) + var(--theme-page-padding-right, 0px) + ${PLATFORM_SIDE_PADDING * 2}px)`
 export const ARTICLE_FONT_FAMILY =
   "-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif"
 
@@ -100,7 +101,8 @@ function decorationCss(token: ThemeToken): string {
 
 function previewCanvas(): string {
   return [
-    `  max-width: calc(${PREVIEW_CONTENT_WIDTH}px + var(--theme-page-padding-left) + var(--theme-page-padding-right) + ${PLATFORM_SIDE_PADDING * 2}px);`,
+    `  max-width: ${PREVIEW_PAGE_WIDTH};`,
+    '  width: var(--preview-article-width, auto);',
     '  margin: 0 auto;',
     `  padding: var(--theme-page-padding-top) calc(var(--theme-page-padding-right) + ${PLATFORM_SIDE_PADDING}px) var(--theme-page-padding-bottom) calc(var(--theme-page-padding-left) + ${PLATFORM_SIDE_PADDING}px);`,
     '  background-color: var(--theme-page-background-color);',
@@ -149,10 +151,17 @@ export function buildPreviewCss(theme: ThemeDefinition): string {
 
 /** 预览静态样式：画布、根规则、base、装饰与语法色；token 变量由预览容器内联，拖动时只改变量 */
 export function buildPreviewStyle(theme: ThemeDefinition): string {
+  // 桌面只在滚动区域外绘制一次底色，避免半透明背景叠加。保留 color 以支持 currentColor。
+  const readingPageColors = themeRootDeclarations(theme.css, ['color', 'background-color'])
   return [
     `.article-body {\n${previewCanvas()}${rootDeclarationsOf(theme)}\n}`,
+    `.reading-page-viewport {\n  color: var(--theme-text-color);\n  background-color: var(--theme-page-background-color);\n${readingPageColors}\n}`,
+    '.reading-page-viewport .article-body { min-width: 0; background-color: transparent; }',
     SCOPED_BASE_CSS,
     scopedThemeCss(theme),
+    // 桌面纸面已有固定留白，段间距只保留在正文块之间。
+    '.reading-page-viewport .article-body > :first-child, .reading-page-viewport .article-body [data-preview-edge-start] { margin-top: 0; }',
+    '.reading-page-viewport .article-body > :last-child, .reading-page-viewport .article-body [data-preview-edge-end] { margin-bottom: 0; }',
   ]
     .filter(Boolean)
     .join('\n\n')

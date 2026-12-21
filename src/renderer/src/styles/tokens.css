@@ -18,6 +18,7 @@
   --color-tooltip: #1d1d1f;
   --color-tooltip-ink: #ffffff;
   --shadow-panel: 0 1px 2px color-mix(in srgb, var(--color-primary) 5%, transparent);
+  --shadow-reading-page: none;
   --shadow-popover: 0 10px 30px rgb(0 0 0 / 8%);
   --text-body: 0.875rem;
   --text-description: 0.75rem;
@@ -92,6 +93,7 @@
   --color-tooltip: #f0f2f4;
   --color-tooltip-ink: #202226;
   --shadow-panel: 0 1px 3px rgb(0 0 0 / 30%);
+  --shadow-reading-page: 0 1px 2px rgb(0 0 0 / 18%), 0 3px 10px rgb(0 0 0 / 16%);
   --shadow-popover: 0 12px 36px rgb(0 0 0 / 42%);
 }
 

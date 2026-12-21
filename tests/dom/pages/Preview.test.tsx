@@ -1,11 +1,12 @@
 import type { StoredArticle } from '@shared/store-types'
-import { render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
 import { PageBridgeContext, type PageBridgeApi } from '@shared/pageBridge'
 import Preview from '@renderer/pages/Preview'
-import { installFakeApi } from '../../setup/fake-api'
+import { DEFAULT_THEME } from '@renderer/theme/presets'
+import { installFakeApi, stubThemeRecord } from '../../setup/fake-api'
 
 const HASH = 'c'.repeat(32)
 
@@ -111,6 +112,90 @@ describe('Preview 页面', () => {
     expect(screen.getByRole('button', { name: '手机预览' })).toBeInTheDocument()
     await waitFor(() => expect(api.touchArticle).toHaveBeenCalledWith(HASH))
     expect(api.saveArticle).not.toHaveBeenCalled()
+  })
+
+  it('桌面滚动条只响应滚动状态', async () => {
+    installFakeApi({ getArticle: async () => storedArticle() })
+    renderPreview(`/preview?hash=${HASH}`)
+
+    const viewport = (await screen.findByText('已保存正文')).closest('.reading-viewport')!
+    vi.spyOn(viewport, 'getBoundingClientRect').mockReturnValue(new DOMRect(100, 0, 600, 400))
+
+    fireEvent.pointerEnter(viewport, { clientX: 690, pointerType: 'mouse' })
+    fireEvent.pointerMove(viewport, { clientX: 690, pointerType: 'mouse' })
+    expect(viewport).not.toHaveAttribute('data-pointer-near-scrollbar')
+    expect(viewport).not.toHaveAttribute('data-scrolling')
+
+    fireEvent.scroll(viewport)
+    expect(viewport).toHaveAttribute('data-scrolling')
+    fireEvent(viewport, new Event('scrollend'))
+    expect(viewport).not.toHaveAttribute('data-scrolling')
+  })
+
+  it('桌面预览仅移除首尾向外的段间距', async () => {
+    const token = { ...DEFAULT_THEME.token, id: 'custom', name: '段落', builtin: false }
+    const theme = stubThemeRecord(token, 'h2 { margin-top: 24px; } p { margin-bottom: 16px; }')
+    const html = '<h2>开头</h2><p>中间段落</p><p>结尾</p>'
+    installFakeApi({
+      listThemes: async () => [theme],
+      getArticle: async () => ({ ...storedArticle(), html, themeId: theme.id }),
+    })
+    renderPreview(`/preview?hash=${HASH}`)
+
+    await screen.findByRole('button', { name: '主题：段落' })
+    expect(screen.getByText('开头')).toHaveStyle({ marginTop: '0px' })
+    expect(screen.getByText('中间段落')).toHaveStyle({ marginBottom: '16px' })
+    expect(screen.getByText('结尾')).toHaveStyle({ marginBottom: '0px' })
+
+    await userEvent.click(screen.getByRole('button', { name: '手机预览' }))
+    expect(screen.getByText('开头')).toHaveStyle({ marginTop: '24px' })
+    expect(screen.getByText('结尾')).toHaveStyle({ marginBottom: '16px' })
+  })
+
+  it('桌面主题背景铺满阅读页，手机主题背景仍作用于正文', async () => {
+    const token = { ...DEFAULT_THEME.token, id: 'custom', name: '暖色', builtin: false }
+    const theme = stubThemeRecord(token, '& { background-color: #faf7f2; }')
+    installFakeApi({
+      listThemes: async () => [theme],
+      getArticle: async () => ({ ...storedArticle(), themeId: theme.id }),
+    })
+    renderPreview(`/preview?hash=${HASH}`)
+    await screen.findByRole('button', { name: '主题：暖色' })
+
+    const body = screen.getByText('已保存正文').closest('.article-body')
+    expect(body?.closest('.reading-page-viewport')).toHaveStyle({
+      backgroundColor: 'rgb(250, 247, 242)',
+    })
+    expect(body).toHaveStyle({ backgroundColor: 'rgba(0, 0, 0, 0)' })
+
+    await userEvent.click(screen.getByRole('button', { name: '手机预览' }))
+    expect(screen.getByText('已保存正文').closest('.article-body')).toHaveStyle({
+      backgroundColor: 'rgb(250, 247, 242)',
+    })
+  })
+
+  it('桌面预览清除首图和末列表的外侧间距', async () => {
+    const token = { ...DEFAULT_THEME.token, id: 'custom', name: '图文', builtin: false }
+    const theme = stubThemeRecord(token, 'img { margin-top: 14px; } li { margin-bottom: 7px; }')
+    const html = [
+      '<figure><a href="https://example.com"><img alt="首图"></a><figcaption>题注</figcaption></figure>',
+      '<ul><li>上一个列表项</li><li>外层末项<ol><li>内层末项</li></ol></li></ul>',
+    ].join('')
+    installFakeApi({
+      listThemes: async () => [theme],
+      getArticle: async () => ({ ...storedArticle(), html, themeId: theme.id }),
+    })
+    renderPreview(`/preview?hash=${HASH}`)
+    await screen.findByRole('button', { name: '主题：图文' })
+
+    expect(screen.getByAltText('首图')).toHaveStyle({ marginTop: '0px' })
+    expect(screen.getByText('上一个列表项')).toHaveStyle({ marginBottom: '7px' })
+    expect(screen.getByText('外层末项')).toHaveStyle({ marginBottom: '0px' })
+    expect(screen.getByText('内层末项')).toHaveStyle({ marginBottom: '0px' })
+
+    await userEvent.click(screen.getByRole('button', { name: '手机预览' }))
+    expect(screen.getByAltText('首图')).toHaveStyle({ marginTop: '14px' })
+    expect(screen.getByText('内层末项')).toHaveStyle({ marginBottom: '7px' })
   })
 
   it('切换主题写入文章与偏好', async () => {

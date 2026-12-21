@@ -1,0 +1,14 @@
+@layer theme, base, components, utilities;
+
+@layer components {
+  .reading-viewport {
+    scrollbar-color: transparent transparent;
+    scrollbar-gutter: stable both-edges;
+    transition: scrollbar-color 360ms ease-in-out 160ms;
+  }
+
+  .reading-viewport[data-scrolling] {
+    scrollbar-color: color-mix(in srgb, var(--color-ink-soft) 40%, transparent) transparent;
+    transition: scrollbar-color 100ms ease-out;
+  }
+}

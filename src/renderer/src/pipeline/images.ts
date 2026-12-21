@@ -14,11 +14,27 @@ function placeholder(label: string): string {
 const PENDING_PLACEHOLDER = placeholder('图片加载中')
 const FAILED_PLACEHOLDER = placeholder('图片加载失败')
 
+/** 标记嵌套在正文首尾的图片和列表内容，供桌面预览清除向外的间距 */
+function markNestedPreviewEdges(body: HTMLElement): void {
+  let first = body.firstElementChild
+  while (first?.matches('figure, a')) {
+    first = first.firstElementChild
+    if (first?.matches('img')) first.setAttribute('data-preview-edge-start', '')
+  }
+
+  let last = body.lastElementChild
+  while (last?.matches('ul, ol, li, figure, a')) {
+    last = last.lastElementChild
+    last?.setAttribute('data-preview-edge-end', '')
+  }
+}
+
 /** 重写正文图片地址为本地缓存或占位图，返回可注入的 HTML */
 export function renderPreviewHtml(article: Article): string {
   const byUrl = new Map(article.images.map((asset) => [asset.originalUrl, asset]))
   const doc = new DOMParser().parseFromString(article.html, 'text/html')
   normalizeArticleDom(doc, article.title)
+  markNestedPreviewEdges(doc.body)
   doc.querySelectorAll('img').forEach((img) => {
     const src = img.getAttribute('src')
     if (!src) return

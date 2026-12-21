@@ -3,10 +3,10 @@ import type { StoredImageInput } from '@shared/store-types'
 import { usePageBridge } from '@shared/pageBridge'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router'
-import { ArticleMeta, ErrorPanel, LoadingPanel, PhonePreview } from '../../components'
+import { ArticleMeta, ErrorPanel, LoadingPanel, PhonePreview, ReadingPage } from '../../components'
 import { useArticleExport, useArticlePreview, useArticleTheme, useThemeLibrary } from '../../hooks'
 import { updatePreviewImages } from '../../pipeline/images'
-import { buildPreviewCss } from '../../theme/apply'
+import { buildPreviewStyle, previewStyleVariables } from '../../theme/apply'
 
 function toStoredImages(article: Article): StoredImageInput[] {
   return article.images.map(({ id, originalUrl, status, width, height }) => ({
@@ -44,8 +44,12 @@ const PreviewContent = ({ url, snapshotHash }: PreviewContentProps) => {
     ready: library.ready,
   })
   const previewCss = useMemo(
-    () => buildPreviewCss(articleTheme.activeTheme),
+    () => buildPreviewStyle(articleTheme.activeTheme),
     [articleTheme.activeTheme]
+  )
+  const previewVariables = useMemo(
+    () => previewStyleVariables(articleTheme.activeTheme.token),
+    [articleTheme.activeTheme.token]
   )
   const { state: exportState, copy } = useArticleExport(
     article,
@@ -134,22 +138,21 @@ const PreviewContent = ({ url, snapshotHash }: PreviewContentProps) => {
           {phonePreview ? (
             <PhonePreview
               styleCss={previewCss}
+              variables={previewVariables}
               html={state.previewHtml}
               bodyRef={articleBodyRef}
               className="animate-fade-in"
             />
           ) : (
-            <div
-              data-appearance="light"
-              className="reading-viewport animate-fade-in min-h-0 flex-1 overflow-y-auto bg-surface">
+            <ReadingPage variables={previewVariables}>
               <style dangerouslySetInnerHTML={{ __html: previewCss }} />
               {/* html 已在提取或快照读取时经白名单净化 */}
               <div
                 ref={articleBodyRef}
-                className="article-body"
+                className="article-body animate-fade-in"
                 dangerouslySetInnerHTML={{ __html: state.previewHtml }}
               />
-            </div>
+            </ReadingPage>
           )}
         </>
       )}
