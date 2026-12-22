@@ -1,8 +1,7 @@
 [
   {
     "version": "0.4.0",
-    "version_type": "minor",
-    "source_sha": "dfe5b1d25635adc8fbf0af0bc8eac20f451f8490",
+    "published_at": "2026-12-22T02:20:04.086Z",
     "notes": {
       "zh-CN": [
         "修复了预览在不同布局切换时阅读位置无法保持的问题。",
@@ -12,6 +11,28 @@
         "Fixed an issue where the reading position was not maintained across layouts in preview.",
         "Added refinements to the desktop preview reading page."
       ]
+    },
+    "assets": {
+      "macos_arm64": {
+        "name": "fucha-0.4.0-macos-arm64.dmg",
+        "size": 99924957,
+        "sha256": "5c8e826d01ee2c5b0198ce1186486cad95c78242b0111745db6cfcc41b762ed8"
+      },
+      "macos_x64": {
+        "name": "fucha-0.4.0-macos-x64.dmg",
+        "size": 108246135,
+        "sha256": "e9e3d88e939cd6d644c06480bf02c3796018d471118ece8b1ade970ab142c064"
+      },
+      "windows": {
+        "name": "fucha-0.4.0-windows-x64.exe",
+        "size": 94525710,
+        "sha256": "295091b7dac951bf15567ea7a4b6d4045d56434e2871fc05a70e50e37eeb96d5"
+      },
+      "linux": {
+        "name": "fucha-0.4.0-linux-x64.AppImage",
+        "size": 104647534,
+        "sha256": "6060fe2abd81936f8ee5ee66d5c5fff8bc85ca70f8724cab657d9ced0097688f"
+      }
     }
   },
   {
