@@ -1,5 +1,20 @@
 [
   {
+    "version": "0.4.0",
+    "version_type": "minor",
+    "source_sha": "dfe5b1d25635adc8fbf0af0bc8eac20f451f8490",
+    "notes": {
+      "zh-CN": [
+        "修复了预览在不同布局切换时阅读位置无法保持的问题。",
+        "新增了桌面端预览阅读页面的优化调整。"
+      ],
+      "en": [
+        "Fixed an issue where the reading position was not maintained across layouts in preview.",
+        "Added refinements to the desktop preview reading page."
+      ]
+    }
+  },
+  {
     "version": "0.3.1",
     "published_at": "2026-12-20T09:28:03.866Z",
     "notes": {
