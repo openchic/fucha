@@ -960,6 +960,42 @@ function testHighlightAndExport(): void {
   check('3.1 导出无 style 标签', !/<style/i.test(html))
   check('3.1 元素样式已内联', /<p style="/.test(html) && /<td[^>]*style="[^"]*border/.test(html))
   check('3.1 外链降级为文本', !/href="https?:/.test(html) && html.includes('外链'))
+  const linkSpaceExport = new DOMParser().parseFromString(
+    buildExportHtml(
+      {
+        ...article,
+        html: '<p>以下内容基于 Chrome 当前的 <a href="https://example.com/renderingng">RenderingNG 架构</a> 展开。</p>',
+      },
+      DEFAULT_THEME
+    ),
+    'text/html'
+  )
+  check(
+    '3.1 外链解包收掉中文间多余空格并保留中英文空格',
+    linkSpaceExport.querySelector('a') === null &&
+      linkSpaceExport.querySelector('p')?.textContent ===
+        '以下内容基于 Chrome 当前的 RenderingNG 架构展开。',
+    linkSpaceExport.querySelector('p')?.textContent ?? 'missing'
+  )
+  const edgeMarginExport = new DOMParser().parseFromString(
+    buildExportHtml(
+      {
+        ...article,
+        html: '<h2>开头</h2><p>中间段</p><p>末尾段</p>',
+      },
+      DEFAULT_THEME
+    ),
+    'text/html'
+  )
+  const edgeSection = edgeMarginExport.querySelector('section')
+  const edgeParagraphs = Array.from(edgeSection?.querySelectorAll('p') ?? []) as HTMLElement[]
+  check(
+    '3.1 导出首尾外边距清零且保留中间段距',
+    (edgeSection?.firstElementChild as HTMLElement | null)?.style.marginTop === '0px' &&
+      edgeParagraphs[0]?.style.marginBottom === '14px' &&
+      edgeParagraphs[1]?.style.marginBottom === '0px',
+    `${(edgeSection?.firstElementChild as HTMLElement | null)?.style.marginTop ?? 'missing'} | ${edgeParagraphs[1]?.style.marginBottom ?? 'missing'}`
+  )
   check('3.1 微信不支持的属性已剔除', !/(position:|float:|display:\s*(grid|flex))/.test(html))
   const exportDoc = new DOMParser().parseFromString(html, 'text/html')
   const exportedQuote = exportDoc.querySelector<HTMLElement>('section[style*="border-left"]')
@@ -1051,25 +1087,41 @@ function testHighlightAndExport(): void {
   wechatStyle.remove()
   const listArticle = {
     ...article,
-    html: '<ul><li><strong>浏览器专属数据</strong>：首次渲染读取数据；</li><li><b>非稳定值</b>：两次结果不同；</li></ul>',
+    html: '<ul><li><strong>浏览器专属数据</strong>：首次渲染读取数据；</li><li><b>非稳定值</b>：两次结果不同；</li><li><code>304 Not Modified</code>：复用本地缓存中的响应体；</li><li><code>200 OK</code>：返回响应体<ul><li>子项</li></ul></li></ul>',
   }
   const listExport = new DOMParser().parseFromString(
     buildExportHtml(listArticle, DEFAULT_THEME),
     'text/html'
   )
-  const listItems = Array.from(listExport.querySelectorAll('li'))
-  const listParagraph = listItems[0]?.querySelector('p')
+  const listItems = Array.from(listExport.querySelectorAll('ul > li'))
+  const topListItems = Array.from(listExport.querySelectorAll('section > ul > li'))
+  const listParagraph = topListItems[0]?.querySelector(':scope > p') as HTMLElement | null
+  const inlineCodeParagraph = topListItems[2]?.querySelector(':scope > p') as HTMLElement | null
+  const inlineCodeSpan = inlineCodeParagraph?.querySelector(':scope > span') as HTMLElement | null
+  const nestedItemParagraph = topListItems[3]?.querySelector(':scope > p') as HTMLElement | null
   check(
     '3.1 列表内容包进无外边距 p 并保留行内粗体',
-    listItems.length === 2 &&
-      listItems.every(
-        (item) =>
-          !item.querySelector('strong, b') &&
-          !!item.querySelector('p > span[style*="font-weight: 700"]')
-      ) &&
-      listItems[0]?.textContent?.includes('浏览器专属数据：首次渲染') &&
+    topListItems.length === 4 &&
+      listItems.every((item) => !item.querySelector('strong, b, code')) &&
+      topListItems
+        .slice(0, 2)
+        .every((item) => !!item.querySelector(':scope > p > span[style*="font-weight: 700"]')) &&
+      topListItems[0]?.textContent?.includes('浏览器专属数据：首次渲染') &&
       listParagraph?.style.margin === '0px',
     listParagraph?.getAttribute('style') ?? 'missing'
+  )
+  check(
+    '3.1 列表行内代码包进无外边距 p 并降级为 span',
+    !!inlineCodeParagraph &&
+      inlineCodeParagraph.style.margin === '0px' &&
+      inlineCodeParagraph.textContent === '304 Not Modified：复用本地缓存中的响应体；' &&
+      !!inlineCodeSpan &&
+      !!inlineCodeSpan.style.backgroundColor &&
+      inlineCodeSpan.style.fontFamily.includes('ui-monospace') &&
+      !!nestedItemParagraph &&
+      nestedItemParagraph.style.margin === '0px' &&
+      !!topListItems[3]?.querySelector(':scope > ul'),
+    inlineCodeParagraph?.outerHTML ?? 'missing'
   )
   check(
     '3.3 导出不附加来源行',
