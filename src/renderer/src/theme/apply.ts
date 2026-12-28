@@ -19,7 +19,7 @@ export const ARTICLE_FONT_FAMILY =
 
 const SCOPED_BASE_CSS = scopeCss(BASE_CSS, '.article-body')
 
-/** token 到 CSS 变量；text-list-gap 是内部变量，不向 theme.css 开放 */
+/** token 到 CSS 变量；text-list-gap 是列表项与引用块内部的紧凑间距变量，不向 theme.css 开放 */
 export function tokenVariables(token: ThemeToken): Record<string, string> {
   const values: Record<string, string> = {
     primary: token.primary,

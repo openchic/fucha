@@ -834,7 +834,7 @@ function testTheme(): void {
     'verticalAlign',
   ]
 
-  const sample = `<p>正文 <strong>强调</strong> <em>斜体</em> <a href="#">链接</a></p><h1>一级</h1><h2>二级</h2><h3>三级</h3><h4>四级</h4><h5>五级</h5><h6>六级</h6><ul><li>列表</li></ul><ol><li>有序</li></ol><blockquote><p>引用</p></blockquote><pre><code>const a = 1</code></pre><figure class="code-block"><figcaption>app/page.tsx</figcaption><pre><code>const b = 2</code></pre></figure><figure class="table-scroll"><table><thead><tr><th>表头</th></tr></thead><tbody><tr><td>值</td></tr></tbody></table></figure><figure><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=" alt="图"><figcaption>图注</figcaption></figure><hr>`
+  const sample = `<p>正文 <strong>强调</strong> <em>斜体</em> <a href="#">链接</a></p><h1>一级</h1><h2>二级</h2><h3>三级</h3><h4>四级</h4><h5>五级</h5><h6>六级</h6><ul><li>列表</li></ul><ol><li>有序</li></ol><blockquote><p>引用一</p><p>引用二</p></blockquote><pre><code>const a = 1</code></pre><figure class="code-block"><figcaption>app/page.tsx</figcaption><pre><code>const b = 2</code></pre></figure><figure class="table-scroll"><table><thead><tr><th>表头</th></tr></thead><tbody><tr><td>值</td></tr></tbody></table></figure><figure><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=" alt="图"><figcaption>图注</figcaption></figure><hr>`
 
   const preview = document.createElement('div')
   preview.className = 'article-body'
@@ -868,6 +868,8 @@ function testTheme(): void {
     'h6',
     'li',
     'blockquote',
+    'blockquote > p',
+    'blockquote > :last-child',
     'pre',
     'pre code',
     'code',
@@ -927,6 +929,17 @@ function testTheme(): void {
       getComputedStyle(framedWrapper).borderTopLeftRadius === '4px' &&
       getComputedStyle(framedFirstCell).borderTopWidth === '0px' &&
       getComputedStyle(framedFirstCell).borderLeftWidth === '0px'
+  )
+
+  const quoteFirst = preview.querySelector('blockquote > p')
+  const quoteLast = preview.querySelector('blockquote > :last-child')
+  check(
+    '6.2 预览引用块首段紧凑且末段清零',
+    !!quoteFirst &&
+      !!quoteLast &&
+      getComputedStyle(quoteFirst).marginBottom === '7px' &&
+      getComputedStyle(quoteLast).marginBottom === '0px',
+    `${quoteFirst ? getComputedStyle(quoteFirst).marginBottom : 'missing'} | ${quoteLast ? getComputedStyle(quoteLast).marginBottom : 'missing'}`
   )
 
   preview.remove()
@@ -1214,11 +1227,15 @@ function testDomParity(): void {
   const previewDoc = new DOMParser().parseFromString(preview, 'text/html')
   const exportDoc = new DOMParser().parseFromString(exported, 'text/html')
   const previewTail = previewDoc.querySelector('blockquote')?.lastElementChild as HTMLElement | null
-  const exportTail = exportDoc.querySelector('section[style*="border-left"]')
-    ?.lastElementChild as HTMLElement | null
+  const exportQuote = exportDoc.querySelector('section[style*="border-left"]')
+  const exportFirst = exportQuote?.firstElementChild as HTMLElement | null
+  const exportTail = exportQuote?.lastElementChild as HTMLElement | null
   check(
-    '6.2 预览与导出引用末段间距一致',
-    previewTail?.style.marginBottom === '0px' && exportTail?.style.marginBottom === '0px'
+    '6.2 导出引用块首段紧凑且预览与导出末段间距一致',
+    exportFirst?.style.marginBottom === '7px' &&
+      previewTail?.style.marginBottom === '0px' &&
+      exportTail?.style.marginBottom === '0px',
+    `${exportFirst?.style.marginBottom ?? 'missing'} | ${exportTail?.style.marginBottom ?? 'missing'}`
   )
 
   const wideHeaders = Array.from({ length: 6 }, (_, index) => `<th>列${index + 1}</th>`).join('')

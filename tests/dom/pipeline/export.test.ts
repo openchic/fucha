@@ -160,6 +160,33 @@ describe('buildExportHtml：列表与行内代码兼容', () => {
   })
 })
 
+describe('buildExportHtml：引用块内部间距', () => {
+  it('引用块内段落使用紧凑间距，末段清零', () => {
+    const doc = exportArticle('<blockquote><p><strong>提示</strong></p><p>正文</p></blockquote>')
+    const quote = doc.querySelector('section section')
+    const paragraphs = Array.from(quote?.querySelectorAll(':scope > p') ?? []) as HTMLElement[]
+
+    expect(paragraphs).toHaveLength(2)
+    expect(paragraphs[0]?.style.marginBottom).toBe('7px')
+    expect(paragraphs[1]?.style.marginBottom).toBe('0px')
+  })
+
+  it('引用块内列表项包裹 p 保持零外边距，不继承引用块子段间距', () => {
+    const doc = exportArticle(
+      '<blockquote><p><strong>提示</strong></p><ul><li><code>304</code>：说明</li></ul></blockquote>'
+    )
+    const quote = doc.querySelector('section section')
+    const lead = quote?.querySelector(':scope > p') as HTMLElement | null
+    const list = quote?.querySelector(':scope > ul') as HTMLElement | null
+    const itemParagraph = list?.querySelector(':scope > li > p') as HTMLElement | null
+
+    expect(lead?.style.marginBottom).toBe('7px')
+    expect(list?.style.marginBottom).toBe('0px')
+    expect(itemParagraph?.style.marginTop).toBe('0px')
+    expect(itemParagraph?.style.marginBottom).toBe('0px')
+  })
+})
+
 describe('buildExportHtml：外链解包边界空格', () => {
   it('收掉中文与中文之间的链接边界空格，保留中英文空格', () => {
     const doc = exportArticle(

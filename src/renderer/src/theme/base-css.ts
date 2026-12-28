@@ -146,6 +146,12 @@ blockquote li {
   line-height: inherit;
 }
 
+blockquote > p,
+blockquote > ul,
+blockquote > ol {
+  margin-bottom: var(--theme-text-list-gap);
+}
+
 blockquote > :last-child {
   margin-bottom: 0;
 }
