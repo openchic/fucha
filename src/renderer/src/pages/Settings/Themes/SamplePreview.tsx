@@ -2,43 +2,11 @@ import { useMemo } from 'react'
 import { PhonePreview } from '../../../components'
 import { normalizeArticleDom } from '../../../pipeline/normalize'
 import { highlightArticleHtml } from '../../../theme/highlight'
+import autumnRiver from './autumn-river.svg?raw'
 
 const SAMPLE_TITLE = '示例'
 
-const SAMPLE_IMAGE = `data:image/svg+xml,${encodeURIComponent(
-  `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="280" viewBox="0 0 640 280">
-    <defs>
-      <radialGradient id="sky-glow">
-        <stop stop-color="#e9ad87" stop-opacity=".32"/>
-        <stop offset=".56" stop-color="#edbd99" stop-opacity=".2"/>
-        <stop offset="1" stop-color="#edbd99" stop-opacity="0"/>
-      </radialGradient>
-      <linearGradient id="cloud-glow">
-        <stop stop-color="#e5a47f" stop-opacity="0"/>
-        <stop offset=".54" stop-color="#e5a47f" stop-opacity=".18"/>
-        <stop offset="1" stop-color="#e5a47f" stop-opacity="0"/>
-      </linearGradient>
-      <radialGradient id="water-glow" cx="72%" cy="12%" r="30%">
-        <stop stop-color="#eaddc7"/>
-        <stop offset="1" stop-color="#e9e3d3"/>
-      </radialGradient>
-    </defs>
-    <rect width="640" height="280" fill="#f0e9d9"/>
-    <ellipse cx="462" cy="126" rx="210" ry="99" fill="url(#sky-glow)"/>
-    <g fill="url(#cloud-glow)">
-      <path d="M327 124C348 124 365 115 388 117S419 121 447 115C425 125 407 123 386 122S350 129 327 124Z"/>
-      <path d="M497 137C514 137 523 132 540 133S562 135 577 131C562 139 551 138 538 137S511 141 497 137Z"/>
-    </g>
-    <circle cx="474" cy="106" r="38" fill="#d9a380"/>
-    <path d="M0 135 63 101 121 143 149 136 192 192V210H0Z M640 136 571 117 521 150 495 145 449 192V210H640Z" fill="#a7ada0"/>
-    <path d="M0 162 48 137 107 165 137 155 174 192V210H0Z M640 163 596 143 553 166 516 159 471 192V210H640Z" fill="#7d8b7e"/>
-    <path d="M0 194Q100 184 192 192H449Q546 184 640 194V280H0Z" fill="url(#water-glow)"/>
-    <g fill="none" stroke-linecap="round">
-      <path d="M318 211h99m-214 17h150m95 14h112M79 254h126" stroke="#b2ae9b" stroke-width="2"/>
-      <path d="M373 91q11-8 23 3 8-12 20-10" stroke="#3f4841" stroke-width="3"/>
-    </g>
-  </svg>`
-)}`
+const SAMPLE_IMAGE = `data:image/svg+xml,${encodeURIComponent(autumnRiver)}`
 
 /** 王勃《滕王阁序》节选，分节标题和读序札记为示例编排 */
 const SAMPLE_ARTICLE = `
@@ -53,7 +21,7 @@ const SAMPLE_ARTICLE = `
 <blockquote><p>落霞与孤鹜<sup>1</sup>齐飞，秋水共长天一色。</p></blockquote>
 <p>渔舟唱晚，响穷彭蠡之滨；雁阵惊寒，声断衡阳之浦。</p>
 <figure>
-  <img src="${SAMPLE_IMAGE}" alt="暮山、落霞与飞鸟相映，秋江向远处延伸" />
+  <img src="${SAMPLE_IMAGE}" alt="落日映照群山，飞鸟掠过江面，渔舟驶向远方" />
   <figcaption>图 1 · 秋水长天</figcaption>
 </figure>
 <hr />
